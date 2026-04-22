@@ -1,0 +1,265 @@
+=====================================================================
+GUIA DE COMANDOS - EXAMEN FINAL REDES (MATRICULA: 20252251)
+=====================================================================
+
+---------------------------------------------------------------------
+ROUTER R1 (HSRP Standby)
+---------------------------------------------------------------------
+ena (Entrar a modo privilegiado)
+conf t (Entrar a configuracion global)
+hostname R1 (Asignar nombre al equipo)
+no ip domain-lookup (Evitar busquedas DNS por errores de escritura)
+ip domain-name itla.edu.do (Definir dominio para SSH)
+crypto key gen rsa mod 2048 (Generar llaves de encriptacion SSH)
+user 20252251 priv 15 sec Fe2024 (Crear usuario matricula con clave cifrada)
+user opelegrino priv 15 sec Fe2024 (Crear usuario profesor con clave cifrada)
+line vty 0 15 (Configurar lineas de acceso remoto)
+ trans in ssh (Permitir solo conexiones seguras SSH)
+ login local (Usar base de datos local para entrar)
+exit (Salir de lineas)
+
+int gig0/0.300 (Crear subinterfaz para VLAN 300)
+ encap dot1Q 300 (Asignar tag de VLAN 300)
+ ip add 192.168.30.2 255.255.255.0 (Asignar segunda IP utilizable)
+ standby 300 ip 192.168.30.1 (Configurar IP virtual de Gateway)
+ ip help 192.168.32.5 (Apuntar al servidor DHCP central)
+exit (Salir de subinterfaz)
+
+int gig0/0.500 (Crear subinterfaz para VLAN 500)
+ encap dot1Q 500 (Asignar tag de VLAN 500)
+ ip add 192.168.50.2 255.255.255.0 (Asignar segunda IP utilizable)
+ standby 500 ip 192.168.50.1 (Configurar IP virtual de Gateway)
+ ip help 192.168.32.5 (Apuntar al servidor DHCP central)
+exit (Salir de subinterfaz)
+
+int gig0/0.999 (Crear subinterfaz para VLAN 999 Nativa)
+ encap dot1Q 999 nat (Asignar tag de VLAN 999 como Nativa)
+ ip add 192.168.99.2 255.255.255.0 (Asignar segunda IP utilizable)
+ standby 999 ip 192.168.99.1 (Configurar IP virtual de Gateway)
+ ip help 192.168.32.5 (Apuntar al servidor DHCP central)
+exit (Salir de subinterfaz)
+
+int gig0/0 (Entrar a interfaz fisica)
+ no shut (Encender puerto fisicamente)
+exit (Salir)
+
+int gig0/1 (Interfaz hacia R2)
+ ip add 152.168.100.1 255.255.255.252 (IP de enlace R1-R2)
+ no shut (Encender puerto)
+exit (Salir)
+
+ip route 0.0.0.0 0.0.0.0 152.168.100.2 (Ruta por defecto hacia R2)
+do wr (Guardar configuracion)
+
+---------------------------------------------------------------------
+ROUTER R2 (Enlace Central)
+---------------------------------------------------------------------
+ena (Entrar a modo privilegiado)
+conf t (Entrar a configuracion global)
+hostname R2 (Asignar nombre)
+no ip domain-lookup (Desactivar busqueda DNS)
+ip domain-name itla.edu.do (Dominio SSH)
+crypto key gen rsa mod 2048 (Generar llaves SSH)
+user 20252251 priv 15 sec Fe2024 (Usuario matricula)
+user opelegrino priv 15 sec Fe2024 (Usuario profesor)
+line vty 0 15 (Acceso remoto)
+ trans in ssh (Solo SSH)
+ login local (Login local)
+exit (Salir)
+
+int gig0/1 (Interfaz hacia R1)
+ ip add 152.168.100.2 255.255.255.252 (IP de enlace R2-R1)
+ no shut (Encender puerto)
+exit (Salir)
+
+int ser0/0/0 (Interfaz serial hacia R3)
+ ip add 192.168.100.5 255.255.255.252 (IP de enlace R2-R3)
+ no shut (Encender puerto)
+exit (Salir)
+
+ip route 192.168.30.0 255.255.255.0 152.168.100.1 (Ruta a VLAN 300 via R1)
+ip route 192.168.50.0 255.255.255.0 152.168.100.1 (Ruta a VLAN 500 via R1)
+ip route 192.168.99.0 255.255.255.0 152.168.100.1 (Ruta a VLAN 999 via R1)
+ip route 192.168.32.0 255.255.255.0 192.168.100.6 (Ruta a Servicios via R3)
+do wr (Guardar)
+
+---------------------------------------------------------------------
+ROUTER R3 (Gateway de Servicios)
+---------------------------------------------------------------------
+ena (Entrar a modo privilegiado)
+conf t (Entrar a configuracion global)
+hostname R3 (Asignar nombre)
+no ip domain-lookup (Desactivar busqueda DNS)
+ip domain-name itla.edu.do (Dominio SSH)
+crypto key gen rsa mod 2048 (Generar llaves SSH)
+user 20252251 priv 15 sec Fe2024 (Usuario matricula)
+user opelegrino priv 15 sec Fe2024 (Usuario profesor)
+line vty 0 15 (Acceso remoto)
+ trans in ssh (Solo SSH)
+ login local (Login local)
+exit (Salir)
+
+int ser0/0/0 (Interfaz serial hacia R2)
+ ip add 192.168.100.6 255.255.255.252 (IP de enlace R3-R2)
+ no shut (Encender puerto)
+exit (Salir)
+
+int gig0/1 (Interfaz hacia R4)
+ ip add 192.168.100.9 255.255.255.252 (IP de enlace R3-R4)
+ no shut (Encender puerto)
+exit (Salir)
+
+int gig0/0 (Interfaz hacia red de Servidores)
+ ip add 192.168.32.1 255.255.255.0 (Gateway de la red de servicios)
+ no shut (Encender puerto)
+exit (Salir)
+
+ip route 0.0.0.0 0.0.0.0 192.168.100.5 (Ruta por defecto hacia R2)
+ip route 192.168.30.0 255.255.255.0 192.168.100.10 (Ruta a VLANs via R4)
+ip route 192.168.50.0 255.255.255.0 192.168.100.10 (Ruta a VLANs via R4)
+ip route 192.168.99.0 255.255.255.0 192.168.100.10 (Ruta a VLANs via R4)
+do wr (Guardar)
+
+---------------------------------------------------------------------
+ROUTER R4 (HSRP Activo - Principal)
+---------------------------------------------------------------------
+ena (Entrar a modo privilegiado)
+conf t (Entrar a configuracion global)
+hostname R4 (Asignar nombre)
+no ip domain-lookup (Desactivar busqueda DNS)
+ip domain-name itla.edu.do (Dominio SSH)
+crypto key gen rsa mod 2048 (Generar llaves SSH)
+user 20252251 priv 15 sec Fe2024 (Usuario matricula)
+user opelegrino priv 15 sec Fe2024 (Usuario profesor)
+line vty 0 15 (Acceso remoto)
+ trans in ssh (Solo SSH)
+ login local (Login local)
+exit (Salir)
+
+int gig0/0.300 (Subinterfaz VLAN 300)
+ encap dot1Q 300 (Tag VLAN 300)
+ ip add 192.168.30.3 255.255.255.0 (Asignar tercera IP utilizable)
+ standby 300 ip 192.168.30.1 (IP virtual de Gateway)
+ standby 300 pri 110 (Prioridad alta para ser ACTIVO)
+ standby 300 pre (Permitir retomar mando)
+ ip help 192.168.32.5 (Apuntar al servidor DHCP)
+exit (Salir)
+
+int gig0/0.500 (Subinterfaz VLAN 500)
+ encap dot1Q 500 (Tag VLAN 500)
+ ip add 192.168.50.3 255.255.255.0 (Asignar tercera IP utilizable)
+ standby 500 ip 192.168.50.1 (IP virtual de Gateway)
+ standby 500 pri 110 (Prioridad alta para ser ACTIVO)
+ standby 500 pre (Permitir retomar mando)
+ ip help 192.168.32.5 (Apuntar al servidor DHCP)
+exit (Salir)
+
+int gig0/0.999 (Subinterfaz VLAN 999 Nativa)
+ encap dot1Q 999 nat (Tag VLAN 999 Nativa)
+ ip add 192.168.99.3 255.255.255.0 (Asignar tercera IP utilizable)
+ standby 999 ip 192.168.99.1 (IP virtual de Gateway)
+ standby 999 pri 110 (Prioridad alta para ser ACTIVO)
+ standby 999 pre (Permitir retomar mando)
+ ip help 192.168.32.5 (Apuntar al servidor DHCP)
+exit (Salir)
+
+int gig0/0 (Interfaz fisica)
+ no shut (Encender puerto)
+exit (Salir)
+
+int gig0/1 (Interfaz hacia R3)
+ ip add 192.168.100.10 255.255.255.252 (IP de enlace R4-R3)
+ no shut (Encender puerto)
+exit (Salir)
+
+ip route 0.0.0.0 0.0.0.0 192.168.100.9 (Ruta por defecto hacia R3)
+do wr (Guardar)
+
+---------------------------------------------------------------------
+SWITCH SW1 (Puente Raiz)
+---------------------------------------------------------------------
+ena (Entrar a modo privilegiado)
+conf t (Entrar a configuracion global)
+hostname SW1 (Asignar nombre)
+vlan 300 (Crear VLAN 300)
+ name Estudiantes (Nombre VLAN)
+vlan 500 (Crear VLAN 500)
+ name Academicos (Nombre VLAN)
+vlan 999 (Crear VLAN 999)
+ name Native-Admin (Nombre VLAN Nativa)
+exit (Salir)
+
+span mode rapid-pvst (Activar Rapid STP)
+span vlan 300,500,999 pri 4096 (Hacerlo Puente Raiz)
+
+int range fa0/23-24 (Puertos hacia SW2)
+ channel-group 1 mode act (Configurar EtherChannel LACP)
+exit (Salir)
+
+int port-channel 1 (Interfaz logica del grupo)
+ sw mode trunk (Modo troncal)
+ sw trunk nat vlan 999 (VLAN nativa 999)
+exit (Salir)
+
+int range fa0/1-2 (Puertos hacia R1 y R4)
+ sw mode trunk (Modo troncal para subinterfaces)
+ sw trunk nat vlan 999 (VLAN nativa 999)
+exit (Salir)
+
+do wr (Guardar)
+
+---------------------------------------------------------------------
+SWITCH SW2 (Acceso)
+---------------------------------------------------------------------
+ena (Entrar a modo privilegiado)
+conf t (Entrar a configuracion global)
+hostname SW2 (Asignar nombre)
+vlan 300 (Crear VLAN 300)
+vlan 500 (Crear VLAN 500)
+vlan 999 (Crear VLAN 999)
+exit (Salir)
+
+span mode rapid-pvst (Activar Rapid STP)
+
+int range fa0/23-24 (Puertos hacia SW1)
+ channel-group 1 mode act (EtherChannel LACP)
+exit (Salir)
+
+int port-channel 1 (Interfaz logica)
+ sw mode trunk (Modo troncal)
+ sw trunk nat vlan 999 (VLAN nativa 999)
+exit (Salir)
+
+int fa0/5 (Puerto hacia PC)
+ sw mode acc (Modo acceso)
+ sw acc vlan 300 (Asignar a VLAN 300)
+ span portfast (Conexion rapida para PCs)
+exit (Salir)
+
+do wr (Guardar)
+
+---------------------------------------------------------------------
+SWITCH SW3 (Acceso Servicios)
+---------------------------------------------------------------------
+ena (Entrar a modo privilegiado)
+conf t (Entrar a configuracion global)
+hostname SW3 (Asignar nombre)
+int range fa0/1-5 (Puertos hacia Server, WLC y APs)
+ sw mode acc (Modo acceso)
+ no shut (Encender puertos)
+exit (Salir)
+do wr (Guardar)
+
+---------------------------------------------------------------------
+CONFIGURACION MANUAL (SERVER Y WLC)
+---------------------------------------------------------------------
+SERVIDOR (Server-PT):
+- IP: 192.168.32.5 | Mask: 255.255.255.0 | Gateway: 192.168.32.1
+- DNS Service: ON | Name: PF-FINAL | Address: 192.168.32.5
+- DHCP Service: ON | Crear Pools para VLAN 300, 500 y 999 con sus Gateways (.1)
+
+WLC (Wireless LAN Controller):
+- IP: 192.168.32.4 | Gateway: 192.168.32.1
+- WLANs: Crear Duarte_W, Mella_W, Sanchez_W con clave Cisco123
+- AP Groups: BIBLIOTECA (Duarte y Sanchez) y LOBBY (Mella y Duarte)
+=====================================================================
